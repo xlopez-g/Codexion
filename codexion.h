@@ -6,7 +6,7 @@
 /*   By: xlopez-g <xlopez-g@student.42urduliz.com>  +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/27 12:41:50 by xlopez-g          #+#    #+#             */
-/*   Updated: 2026/11/25 13:12:17 by xlopez-g         ###   ########.fr       */
+/*   Updated: 2026/11/30 11:43:32 by xlopez-g         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -18,6 +18,7 @@
 # include <stdlib.h>
 # include <unistd.h>
 # include <stdio.h>
+# include <sys/time.h>
 //# include "./ft_printf/ft_printf.h"
 
 /*Structs*/
@@ -64,7 +65,7 @@ typedef struct s_coder
 	t_dongle	    *right_dongle;
 	pthread_mutex_t	coder_mutex;
 	int             compile_number;
-	long		    last_compile;
+	long            last_compile;
 	t_simulation	*simulation;
 }	t_coder;
 
@@ -74,7 +75,7 @@ typedef struct s_simulation
 	int             end_simulation;
 	pthread_mutex_t	end_mutex;
 	pthread_cond_t	monitor_cond;
-	long		    initial_time;
+	long            initial_time;
 	t_data          data;
 	t_coder         *coders;
 	t_dongle	    *dongles;
