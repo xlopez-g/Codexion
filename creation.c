@@ -6,7 +6,7 @@
 /*   By: xlopez-g <xlopez-g@student.42urduliz.com>  +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/16 12:03:20 by xlopez-g          #+#    #+#             */
-/*   Updated: 2026/12/01 16:06:43 by xlopez-g         ###   ########.fr       */
+/*   Updated: 2026/12/02 11:48:23 by xlopez-g         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -74,28 +74,50 @@ int	create_dongles(t_simulation *simulation)
 	return (0);
 }
 
+int	ft_sleep(long ms, t_coder *coder)
+{
+	long	start;
+
+	start = time_in_ms(coder);
+	while ((time_in_ms(coder) - start) < ms)
+	{
+		if (is_simulation_over(coder->simulation) == 0)
+			usleep(1000);
+		else
+			return (1);
+	}
+	return (0);
+}
+
+int	release_dongle(t_dongle *dongle)
+{
+	pthread_mutex_lock(&dongle->dongle_mutex);
+	dongle->available = 1;
+	pthread_mutex_unlock(&dongle->dongle_mutex);
+	return (0);
+}
+
 int	release_dongles(t_coder *coder)
 {
 	long	time;
 
 	pthread_mutex_lock(&coder->left_dongle->dongle_mutex);
-	if (coder->left_dongle->available == 0)
-		coder->left_dongle->available = 1;
+	coder->left_dongle->available = 1;
 	pthread_cond_broadcast(&coder->left_dongle->dongle_cond);
-	pthread_mutex_unlock(&coder->left_dongle->dongle_mutex);
 	pthread_mutex_lock(&coder->right_dongle->dongle_mutex);
-	if (coder->right_dongle->available == 0)
-		coder->right_dongle->available = 1;
+	coder->right_dongle->available = 1;
 	time = time_in_ms(coder);
 	coder->left_dongle->last_release = time;
 	coder->right_dongle->last_release = time;
 	pthread_cond_broadcast(&coder->right_dongle->dongle_cond);
+	pthread_mutex_unlock(&coder->left_dongle->dongle_mutex);
 	pthread_mutex_unlock(&coder->right_dongle->dongle_mutex);
 }
 
 int	take_left_dongle(t_coder *coder)
 {
 	long	time;
+	long	cooldown;
 
 	pthread_mutex_lock(&coder->left_dongle->dongle_mutex);
 	while (coder->left_dongle->available == 0 && is_simulation_over(coder->simulation) == 0)
@@ -107,6 +129,9 @@ int	take_left_dongle(t_coder *coder)
 		pthread_mutex_unlock(&coder->left_dongle->dongle_mutex);
 		return (1);
 	}
+	cooldown = coder->simulation->data.dongle_cooldown;
+	if ((time_in_ms(coder) - coder->left_dongle->last_release) < cooldown)
+		ft_sleep(cooldown, coder);
 	coder->left_dongle->available = 0;
 	time = time_in_ms(coder);
 	print_status(coder, time, "has taken a dongle");
@@ -117,6 +142,7 @@ int	take_left_dongle(t_coder *coder)
 int	take_right_dongle(t_coder *coder)
 {
 	long	time;
+	long	cooldown;
 
 	pthread_mutex_lock(&coder->right_dongle->dongle_mutex);
 	while (coder->right_dongle->available == 0 && is_simulation_over(coder->simulation) == 0)
@@ -128,6 +154,9 @@ int	take_right_dongle(t_coder *coder)
 		pthread_mutex_unlock(&coder->right_dongle->dongle_mutex);
 		return (1);
 	}
+	cooldown = coder->simulation->data.dongle_cooldown;
+	if ((time_in_ms(coder) - coder->right_dongle->last_release) < cooldown)
+		ft_sleep(cooldown, coder);
 	coder->right_dongle->available = 0;
 	time = time_in_ms(coder);
 	print_status(coder, time, "has taken a dongle");
@@ -143,7 +172,7 @@ int	take_dongles(t_coder *coder)
 			return (1);
 		if (take_left_dongle(coder) == 1)
 		{
-			release_dongles(coder);
+			release_dongle(coder->right_dongle);
 			return (1);
 		}
 	}
@@ -153,24 +182,9 @@ int	take_dongles(t_coder *coder)
 			return (1);
 		if (take_right_dongle(coder) == 1)
 		{
-			release_dongles(coder);
+			release_dongle(coder->left_dongle);
 			return (1);
 		}
-	}
-	return (0);
-}
-
-int	ft_sleep(long ms, t_coder *coder)
-{
-	long	start;
-
-	start = time_in_ms(coder);
-	while ((time_in_ms(coder) - start) < ms)
-	{
-		if (is_simulation_over(coder->simulation) == 0)
-			usleep(1000);
-		else
-			return (1);
 	}
 	return (0);
 }
@@ -222,7 +236,8 @@ void	*coder_routine(void *in_coder)
 	while (coder->compile_number != compiles_required && is_simulation_over(coder->simulation) == 0)
 	{
 		if (is_simulation_over(coder->simulation) == 0)
-			take_dongles(coder);
+			if (take_dongles(coder) == 1)
+				break;
 		if (is_simulation_over(coder->simulation) == 0)
 			compile(coder);
 		release_dongles(coder);
@@ -338,7 +353,12 @@ int	check_dead_coder(t_simulation *simulation)
 		pthread_mutex_unlock(&simulation->coders[i].coder_mutex);
 		if ((time_now - last_compile_time) >= burn_out_time)
 		{
+			pthread_mutex_lock(&simulation->end_mutex);
+			pthread_mutex_lock(&simulation->print_mutex);
+			simulation->end_simulation = 1;
 			printf("--%d-- Burned out\n", simulation->coders[i].coder_id);
+			pthread_mutex_unlock(&simulation->end_mutex);
+			pthread_mutex_unlock(&simulation->print_mutex);
 			return (1);
 		}
 		i++;
