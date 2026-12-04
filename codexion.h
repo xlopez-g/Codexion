@@ -6,7 +6,7 @@
 /*   By: xlopez-g <xlopez-g@student.42urduliz.com>  +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/27 12:41:50 by xlopez-g          #+#    #+#             */
-/*   Updated: 2026/12/01 15:44:44 by xlopez-g         ###   ########.fr       */
+/*   Updated: 2026/12/04 10:18:04 by xlopez-g         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -30,6 +30,19 @@ typedef enum e_scheduler
 }	t_scheduler;
 */
 
+typedef struct s_heap_node
+{
+int		coder_id;
+long	priority;
+}	t_heap_node;
+
+typedef struct s_min_heap
+{
+	t_heap_node	*data;
+	size_t		size;
+	size_t		capacity;
+}	t_min_heap;
+
 typedef struct s_data
 {
 	int				number_of_coders;
@@ -52,6 +65,7 @@ typedef struct s_dongle
 	pthread_cond_t	dongle_cond;
 	int             available;
 	long            last_release;
+	t_min_heap		min_heap;
 }	t_dongle;
 
 

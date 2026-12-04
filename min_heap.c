@@ -6,12 +6,45 @@
 /*   By: xlopez-g <xlopez-g@student.42urduliz.com>  +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/16 14:19:10 by xlopez-g          #+#    #+#             */
-/*   Updated: 2026/11/17 13:00:29 by xlopez-g         ###   ########.fr       */
+/*   Updated: 2026/12/04 10:53:22 by xlopez-g         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include <stdio.h>
-#include <stdlib.h>
+# include "codexion.h"
+
+int heap_init(t_min_heap *heap, int capacity)
+{
+    
+}
+
+void shift_up(t_min_heap *heap)
+{
+	t_heap_node *node;
+	t_heap_node temp;
+	t_heap_node	*parent;
+	size_t		position;
+	
+	position = heap->size - 1;
+	node = &heap->data[position];
+	while (position > 0)
+	{
+		parent = &heap->data[position];
+		if (parent->priority <= node->priority)
+			break;
+		temp = *parent;
+		*parent = *node;
+		*node = temp;
+		position = (position - 1) / 2;
+		node = &heap->data[position];
+	}
+}
+
+void    heap_push(t_min_heap *heap, t_heap_node node)
+{
+	heap->data[heap->size] = node;
+	heap->size++;
+	shift_up(heap);
+}
 
 /*
 int	*organize_mean_heap(int *list, int len)
