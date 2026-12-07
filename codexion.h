@@ -6,7 +6,7 @@
 /*   By: xlopez-g <xlopez-g@student.42urduliz.com>  +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/27 12:41:50 by xlopez-g          #+#    #+#             */
-/*   Updated: 2026/12/04 10:18:04 by xlopez-g         ###   ########.fr       */
+/*   Updated: 2026/12/07 11:45:14 by xlopez-g         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -18,6 +18,7 @@
 # include <stdlib.h>
 # include <unistd.h>
 # include <stdio.h>
+# include <string.h>
 # include <sys/time.h>
 //# include "./ft_printf/ft_printf.h"
 
@@ -65,10 +66,8 @@ typedef struct s_dongle
 	pthread_cond_t	dongle_cond;
 	int             available;
 	long            last_release;
-	t_min_heap		min_heap;
+	t_min_heap		*wait_queue;
 }	t_dongle;
-
-
 
 
 typedef struct s_coder
@@ -105,6 +104,11 @@ long	ft_atol(const char *nptr);
 int		ft_atoi(const char *nptr);
 size_t	ft_strlen(const char *a);
 int		ft_strcmp(const char *s1, const char *s2);
+
+t_heap_node	pop_first(t_min_heap *heap);
+void    heap_push(t_min_heap *heap, t_heap_node node);
+t_heap_node	first_in_heap(t_min_heap *heap);
+
 
 
 #endif

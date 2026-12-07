@@ -6,7 +6,7 @@
 /*   By: xlopez-g <xlopez-g@student.42urduliz.com>  +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/23 12:54:26 by xlopez-g          #+#    #+#             */
-/*   Updated: 2026/11/23 13:33:56 by xlopez-g         ###   ########.fr       */
+/*   Updated: 2026/12/07 17:25:23 by xlopez-g         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -120,11 +120,13 @@ int	main(int argc, char **argv)
 	if (parser(data) == 0)
 		return (0);
     simulation = malloc(sizeof(t_simulation));
+	memset(simulation, 0, sizeof(t_simulation));
     if (simulation == NULL)
         return (1);
     simulation->data = data;
-    printf_organizer(simulation->data);
+    //printf_organizer(simulation->data);
     if (create_simulation(simulation) != 0)
 		return (1);
+	free(simulation);
 	return (0);
 }

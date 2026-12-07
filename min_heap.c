@@ -6,16 +6,11 @@
 /*   By: xlopez-g <xlopez-g@student.42urduliz.com>  +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/16 14:19:10 by xlopez-g          #+#    #+#             */
-/*   Updated: 2026/12/04 10:53:22 by xlopez-g         ###   ########.fr       */
+/*   Updated: 2026/12/05 17:59:43 by xlopez-g         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 # include "codexion.h"
-
-int heap_init(t_min_heap *heap, int capacity)
-{
-    
-}
 
 void shift_up(t_min_heap *heap)
 {
@@ -28,7 +23,7 @@ void shift_up(t_min_heap *heap)
 	node = &heap->data[position];
 	while (position > 0)
 	{
-		parent = &heap->data[position];
+		parent = &heap->data[(position - 1) / 2];
 		if (parent->priority <= node->priority)
 			break;
 		temp = *parent;
@@ -44,6 +39,58 @@ void    heap_push(t_min_heap *heap, t_heap_node node)
 	heap->data[heap->size] = node;
 	heap->size++;
 	shift_up(heap);
+}
+
+void	shift_down(t_min_heap *heap, size_t position)
+{
+	t_heap_node *node;
+	t_heap_node temp;
+	size_t		left_index;
+	size_t		right_index;
+	size_t		smallest_index;
+
+	node = &heap->data[position];
+	while (position < heap->size)
+	{
+		left_index = 2 * position + 1;
+		right_index = 2 * position + 2;
+		smallest_index = position;
+		if (left_index < heap->size && heap->data[left_index].priority < node->priority)
+			smallest_index = left_index;
+		if (right_index < heap->size && heap->data[right_index].priority < heap->data[smallest_index].priority)
+			smallest_index = right_index;
+		if (smallest_index == position)
+			break;
+		temp = heap->data[position];
+		heap->data[position] = heap->data[smallest_index];
+		heap->data[smallest_index] = temp;
+		position = smallest_index;
+		node = &heap->data[position];
+	}
+}
+
+t_heap_node	pop_first(t_min_heap *heap)
+{
+	t_heap_node result;
+	
+	if (heap->size == 0)
+		return ((t_heap_node){-1, 0});
+	result = heap->data[0];
+	heap->size--;
+	if (heap->size > 0)
+	{
+		heap->data[0] = heap->data[heap->size];
+		shift_down(heap, 0);
+	}
+	return (result);
+}
+
+t_heap_node	first_in_heap(t_min_heap *heap)
+{
+	if (heap->size == 0)
+		return ((t_heap_node){-1, 0});
+	else
+		return(heap->data[0]);
 }
 
 /*
@@ -73,7 +120,7 @@ int	*organize_mean_heap(int *list, int len)
 	return (&list[0]);
 }
 */
-
+/*
 void heapify(int *heap, int len, int i)
 {
 
@@ -141,3 +188,4 @@ int main(void)
     }
     return (0);
 }
+*/
