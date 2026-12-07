@@ -6,7 +6,7 @@
 /*   By: xlopez-g <xlopez-g@student.42urduliz.com>  +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/16 12:09:00 by xlopez-g          #+#    #+#             */
-/*   Updated: 2026/11/16 12:10:32 by xlopez-g         ###   ########.fr       */
+/*   Updated: 2026/12/07 19:00:25 by xlopez-g         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -28,8 +28,8 @@ int	ft_strcmp(const char *s1, const char *s2)
 {
 	size_t	ner;
 	int		result;
-	int		n;
-	int		n2;
+	size_t	n;
+	size_t	n2;
 
 	ner = 0;
 	n = ft_strlen(s1);
@@ -84,7 +84,6 @@ long	ft_atol(const char *nptr)
 	number = number * sign;
 	return (number);
 }
-
 
 int	ft_atoi(const char *nptr)
 {
