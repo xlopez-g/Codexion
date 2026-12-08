@@ -6,7 +6,7 @@
 /*   By: xlopez-g <xlopez-g@student.42urduliz.com>  +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/16 12:03:20 by xlopez-g          #+#    #+#             */
-/*   Updated: 2026/12/07 20:36:23 by xlopez-g         ###   ########.fr       */
+/*   Updated: 2026/12/08 21:06:25 by xlopez-g         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -40,20 +40,6 @@ int	garbage_collector(t_simulation *simulation)
 	return (1);
 }
 
-long	time_in_ms(t_coder *coder)
-{
-	long			time_now;
-	long			time_init;
-	long			final_time;
-	struct timeval	tv;
-
-	gettimeofday(&tv, NULL);
-	time_init = coder->simulation->initial_time;
-	time_now = (tv.tv_sec * 1000 + tv.tv_usec / 1000);
-	final_time = time_now - (time_init / 1000);
-	return (final_time);
-}
-
 long	time_in_micros(t_coder *coder)
 {
 	long			time_now;
@@ -66,6 +52,14 @@ long	time_in_micros(t_coder *coder)
 	time_now = (tv.tv_sec * 1000000 + tv.tv_usec);
 	final_time = time_now - time_init;
 	return (final_time);
+}
+
+long	time_in_ms(t_coder *coder)
+{
+	long			time;
+
+	time = time_in_micros(coder) / 1000;
+	return (time);
 }
 
 long	get_last_compile(t_coder *coder)
@@ -119,13 +113,13 @@ int	create_min_heap(t_simulation *simulation)
 		if (heap == NULL)
 			return (garbage_collector(simulation));
 		memset(heap, 0, sizeof(t_min_heap));
+		simulation->dongles[i].wait_queue = heap;
 		heap->data = malloc(sizeof(t_heap_node) * number_of_coders);
 		if (heap->data == NULL)
 			return (garbage_collector(simulation));
 		memset(heap->data, 0, sizeof(t_heap_node) * number_of_coders);
 		heap->size = 0;
 		heap->capacity = number_of_coders;
-		simulation->dongles[i].wait_queue = heap;
 		i++;
 	}
 	return (0);
@@ -148,18 +142,20 @@ int	create_dongles(t_simulation *simulation)
 		pthread_cond_init(&simulation->dongles[i].dongle_cond, NULL);
 		simulation->dongles[i].dongle_id = i;
 		simulation->dongles[i].available = 1;
-		simulation->dongles[i].last_release = -simulation->data.dongle_cooldown;
+		simulation->dongles[i].last_release = -simulation->data.dongle_cooldown * 1000;
 		i++;
 	}
 	return (create_min_heap(simulation));
 }
 
-int	ft_sleep(long ms, t_coder *coder)
+int	ft_sleep_in_micros(long micros, t_coder *coder)
 {
 	long	start;
 
-	start = time_in_ms(coder);
-	while ((time_in_ms(coder) - start) < ms)
+	if (micros <= 0)
+		return (0);
+	start = time_in_micros(coder);
+	while ((time_in_micros(coder) - start) < micros)
 	{
 		if (is_simulation_over(coder->simulation) == 0)
 			usleep(500);
@@ -169,12 +165,20 @@ int	ft_sleep(long ms, t_coder *coder)
 	return (0);
 }
 
+int	ft_sleep(long ms, t_coder *coder)
+{
+	int	result;
+	
+	result = ft_sleep_in_micros(ms * 1000, coder);
+	return (result);
+}
+
 void	release_dongle(t_dongle *dongle, t_coder *coder)
 {
 	long	time;
 
 	pthread_mutex_lock(&dongle->dongle_mutex);
-	time = time_in_ms(coder);
+	time = time_in_micros(coder);
 	dongle->available = 1;
 	dongle->last_release = time;
 	pthread_cond_broadcast(&dongle->dongle_cond);
@@ -200,8 +204,7 @@ t_heap_node	node_to_queue(t_coder *coder)
 	else
 	{
 		node.priority = (get_last_compile(coder)
-				+ coder->simulation->data.time_to_burnout);
-		node.priority *= 1000;
+				+ coder->simulation->data.time_to_burnout * 1000);
 	}
 	return (node);
 }
@@ -228,13 +231,13 @@ int	take_dongle(t_dongle *dongle, t_coder *coder)
 			pthread_cond_wait(&dongle->dongle_cond, &dongle->dongle_mutex);
 		if (is_simulation_over(coder->simulation) == 1)
 			break ;
-		left_time = coder->simulation->data.dongle_cooldown
-			- (time_in_ms(coder) - dongle->last_release);
+		left_time = coder->simulation->data.dongle_cooldown * 1000
+			- (time_in_micros(coder) - dongle->last_release);
 		if (left_time <= 0
 			&& heap_first(dongle->wait_queue).id == coder->coder_id)
 			break ;
 		pthread_mutex_unlock(&dongle->dongle_mutex);
-		ft_sleep(left_time, coder);
+		ft_sleep_in_micros(left_time, coder);
 		pthread_mutex_lock(&dongle->dongle_mutex);
 	}
 	if (is_simulation_over(coder->simulation) == 1)
@@ -272,15 +275,18 @@ int	compile(t_coder *coder)
 {
 	long	time;
 
-	time = time_in_ms(coder);
-	pthread_mutex_lock(&coder->coder_mutex);
-	coder->last_compile = time;
-	pthread_mutex_unlock(&coder->coder_mutex);
-	print_status(coder, "is compiling");
-	ft_sleep(coder->simulation->data.time_to_compile, coder);
-	pthread_mutex_lock(&coder->coder_mutex);
-	coder->compile_number++;
-	pthread_mutex_unlock(&coder->coder_mutex);
+	if (coder->simulation->end_simulation == 0)
+	{
+		pthread_mutex_lock(&coder->coder_mutex);
+		time = time_in_micros(coder);
+		coder->last_compile = time;
+		pthread_mutex_unlock(&coder->coder_mutex);
+		print_status(coder, "is compiling");
+		ft_sleep(coder->simulation->data.time_to_compile, coder);
+		pthread_mutex_lock(&coder->coder_mutex);
+		coder->compile_number++;
+		pthread_mutex_unlock(&coder->coder_mutex);
+	}
 	return (0);
 }
 
@@ -310,17 +316,16 @@ int	get_compile_number(t_coder *coder)
 
 void	*coder_routine(void *in_coder)
 {
-	t_coder	*coder;
-	int		compiles_required;
+	t_coder			*coder;
+	unsigned int	compiles_required;
 
 	coder = (t_coder *)in_coder;
 	compiles_required = coder->simulation->data.compiles_required;
-	while (get_compile_number(coder) < compiles_required
+	while ((unsigned int)get_compile_number(coder) < compiles_required
 		&& is_simulation_over(coder->simulation) == 0)
 	{
-		if (is_simulation_over(coder->simulation) == 0)
-			if (take_dongles(coder) == 1)
-				break ;
+		if (take_dongles(coder) == 1)
+			break ;
 		if (is_simulation_over(coder->simulation) == 0)
 			compile(coder);
 		release_dongles(coder);
@@ -342,7 +347,10 @@ int	initialize_coder(t_coder *coder)
 	routine = (void *)coder_routine;
 	void_coder = (void *)coder;
 	if (pthread_create(&coder->thread, NULL, routine, void_coder) != 0)
-		return (1);
+		{
+			pthread_mutex_unlock(&coder->coder_mutex);
+			return (1);
+		}
 	return (0);
 }
 
@@ -370,6 +378,40 @@ void	define_coders(t_simulation *simulation, int i)
 	simulation->coders[i].simulation = simulation;
 }
 
+void	wake_up_dongles(t_simulation *simulation)
+{
+	int	i;
+	int	number_of_coders;
+
+	i = 0;
+	number_of_coders = simulation->data.number_of_coders;
+	while (i < number_of_coders)
+	{
+		pthread_mutex_lock(&simulation->dongles[i].dongle_mutex);
+		pthread_cond_broadcast(&simulation->dongles[i].dongle_cond);
+		pthread_mutex_unlock(&simulation->dongles[i].dongle_mutex);
+		i++;
+	}
+}
+
+int	remove_initialize(t_simulation *simulation, int coder_id)
+{
+	int	i;
+
+	i = 0;
+	pthread_mutex_lock(&simulation->end_mutex);
+	simulation->end_simulation = 1;
+	pthread_mutex_unlock(&simulation->end_mutex);
+	wake_up_dongles(simulation);
+	while (i < coder_id)
+	{
+		pthread_join(simulation->coders[i].thread, NULL);
+		pthread_mutex_destroy(&simulation->coders[i].coder_mutex);
+		i++;
+	}
+	return (garbage_collector(simulation));
+}
+
 int	create_coders(t_simulation *simulation)
 {
 	int		i;
@@ -390,7 +432,7 @@ int	create_coders(t_simulation *simulation)
 	while (i < simulation->data.number_of_coders)
 	{
 		if (initialize_coder(&simulation->coders[i]) != 0)
-			return (garbage_collector(simulation));
+			return (remove_initialize(simulation, i));
 		i++;
 	}
 	return (0);
@@ -447,6 +489,7 @@ int	check_dead_coder(t_simulation *simulation)
 {
 	int		i;
 	int		number_of_coders;
+	int		compile_number;
 	long	now;
 	long	last_compile_time;
 	long	burn_out_time;
@@ -456,31 +499,17 @@ int	check_dead_coder(t_simulation *simulation)
 	number_of_coders = simulation->data.number_of_coders;
 	while (i < number_of_coders)
 	{
-		now = time_in_ms(&simulation->coders[i]);
+		compile_number = get_compile_number(&simulation->coders[i]);
 		last_compile_time = get_last_compile(&simulation->coders[i]);
-		if ((now - last_compile_time) >= burn_out_time)
+		if ((unsigned int)compile_number < simulation->data.compiles_required)
 		{
-			return (game_over(simulation, i));
+			now = time_in_micros(&simulation->coders[i]);
+			if ((now - last_compile_time) >= burn_out_time * 1000)
+				return (game_over(simulation, i));
 		}
 		i++;
 	}
 	return (0);
-}
-
-void	wake_up_dongles(t_simulation *simulation)
-{
-	int	i;
-	int	number_of_coders;
-
-	i = 0;
-	number_of_coders = simulation->data.number_of_coders;
-	while (i < number_of_coders)
-	{
-		pthread_mutex_lock(&simulation->dongles[i].dongle_mutex);
-		pthread_cond_broadcast(&simulation->dongles[i].dongle_cond);
-		pthread_mutex_unlock(&simulation->dongles[i].dongle_mutex);
-		i++;
-	}
 }
 
 void	*monitor_routine(void *in_data)
@@ -492,9 +521,6 @@ void	*monitor_routine(void *in_data)
 	{
 		if (check_dead_coder(simulation) == 1)
 		{
-			pthread_mutex_lock(&simulation->end_mutex);
-			simulation->end_simulation = 1;
-			pthread_mutex_unlock(&simulation->end_mutex);
 			wake_up_dongles(simulation);
 		}
 		else if (check_coder_compiles(simulation) == 1)
@@ -504,32 +530,47 @@ void	*monitor_routine(void *in_data)
 			pthread_mutex_unlock(&simulation->end_mutex);
 			wake_up_dongles(simulation);
 		}
-		usleep(1000);
+		usleep(500);
 	}
 	return (NULL);
 }
 
+int	mutex_destroy(t_simulation *simulation)
+{
+	pthread_mutex_destroy(&simulation->print_mutex);
+	pthread_mutex_destroy(&simulation->end_mutex);
+	return (1);
+}
+
+int	monitor_destroy(t_simulation *simulation)
+{
+		pthread_mutex_lock(&simulation->end_mutex);
+		simulation->end_simulation = 1;
+		pthread_mutex_unlock(&simulation->end_mutex);
+		wake_up_dongles(simulation);
+		destroy_coders(simulation);
+		garbage_collector(simulation);
+		return (mutex_destroy(simulation));
+}
+
 int	create_simulation(t_simulation *simulation)
 {
-	pthread_t		monitor_thread;
 	struct timeval	tv;
 
-	gettimeofday(&tv, NULL);
 	simulation->end_simulation = 0;
 	pthread_mutex_init(&simulation->end_mutex, NULL);
 	pthread_mutex_init(&simulation->print_mutex, NULL);
-	pthread_cond_init(&simulation->monitor_cond, NULL);
 	if (create_dongles(simulation) != 0)
-		return (1);
+		return (mutex_destroy(simulation));
+	gettimeofday(&tv, NULL);
 	simulation->initial_time = (tv.tv_sec * 1000000 + tv.tv_usec);
 	if (create_coders(simulation) != 0)
-		return (1);
-	pthread_create(&monitor_thread, NULL, monitor_routine, (void *)simulation);
-	pthread_join(monitor_thread, NULL);
+		return (mutex_destroy(simulation));
+	if (pthread_create(&simulation->monitor_thread, NULL, monitor_routine, (void *)simulation) != 0)
+		monitor_destroy(simulation);
+	pthread_join(simulation->monitor_thread, NULL);
 	destroy_coders(simulation);
-	pthread_cond_destroy(&simulation->monitor_cond);
-	pthread_mutex_destroy(&simulation->print_mutex);
 	garbage_collector(simulation);
-	pthread_mutex_destroy(&simulation->end_mutex);
+	mutex_destroy(simulation);
 	return (0);
 }
