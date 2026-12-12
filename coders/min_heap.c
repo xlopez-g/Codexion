@@ -6,7 +6,7 @@
 /*   By: xlopez-g <xlopez-g@student.42urduliz.com>  +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/16 14:19:10 by xlopez-g          #+#    #+#             */
-/*   Updated: 2026/12/07 20:40:53 by xlopez-g         ###   ########.fr       */
+/*   Updated: 2026/12/11 16:33:18 by xlopez-g         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -36,6 +36,8 @@ void	shift_up(t_min_heap *heap)
 
 void	heap_push(t_min_heap *heap, t_heap_node node)
 {
+	if (!heap || heap->size >= heap->capacity)
+		return ;
 	heap->data[heap->size] = node;
 	heap->size++;
 	shift_up(heap);

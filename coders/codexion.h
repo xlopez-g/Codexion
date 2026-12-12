@@ -6,7 +6,7 @@
 /*   By: xlopez-g <xlopez-g@student.42urduliz.com>  +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/27 12:41:50 by xlopez-g          #+#    #+#             */
-/*   Updated: 2026/12/07 20:36:02 by xlopez-g         ###   ########.fr       */
+/*   Updated: 2026/12/11 19:34:42 by xlopez-g         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -77,7 +77,6 @@ typedef struct s_simulation
 	int				end_simulation;
 	pthread_mutex_t	end_mutex;
 	pthread_mutex_t	print_mutex;
-	pthread_cond_t	monitor_cond;
 	long			initial_time;
 	t_data			data;
 	t_coder			*coders;
@@ -86,13 +85,46 @@ typedef struct s_simulation
 
 int			create_simulation(t_simulation *simulation);
 
+int			general_parser(int argc, char **argv);
+int			limits_parser(char **argv, t_data *data);
+t_data		organizer(char **argv);
+
 long		ft_atol(const char *nptr);
-int			ft_atoi(const char *nptr);
-size_t		ft_strlen(const char *a);
-int			ft_strcmp(const char *s1, const char *s2);
+int			checknbr_str(char *str);
 
 t_heap_node	pop_first(t_min_heap *heap);
 void		heap_push(t_min_heap *heap, t_heap_node node);
 t_heap_node	heap_first(t_min_heap *heap);
+
+long		get_last_compile(t_coder *coder);
+int			get_compile_number(t_coder *coder);
+int			is_simulation_over(t_simulation *simulation);
+
+long		time_in_micros(t_coder *coder);
+long		time_in_ms(t_coder *coder);
+int			ft_sleep_in_micros(long micros, t_coder *coder);
+int			ft_sleep(long ms, t_coder *coder);
+
+void		release_dongle(t_dongle *dongle, t_coder *coder);
+int			release_dongles(t_coder *coder);
+int			take_dongles(t_coder *coder);
+
+void		*coder_routine(void *in_coder);
+
+void		*monitor_routine(void *in_data);
+
+int			create_coders(t_simulation *simulation);
+
+int			remove_initialize(t_simulation *simulation, int coder_id);
+void		destroy_coders(t_simulation *simulation);
+int			mutex_destroy(t_simulation *simulation);
+int			monitor_destroy(t_simulation *simulation);
+
+int			create_dongles(t_simulation *simulation);
+t_heap_node	node_to_queue(t_coder *coder);
+void		wake_up_dongles(t_simulation *simulation);
+
+int			print_status(t_coder *coder, char *str);
+int			garbage_collector(t_simulation *simulation);
 
 #endif
