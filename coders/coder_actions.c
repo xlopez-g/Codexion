@@ -6,7 +6,7 @@
 /*   By: xlopez-g <xlopez-g@student.42urduliz.com>  +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/11 16:40:36 by xlopez-g          #+#    #+#             */
-/*   Updated: 2026/12/12 12:28:41 by xlopez-g         ###   ########.fr       */
+/*   Updated: 2026/12/15 12:24:24 by xlopez-g         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -16,14 +16,16 @@ int	compile(t_coder *coder)
 {
 	long	time;
 
+	if (is_simulation_over(coder->simulation) == 1)
+		return (1);
+	pthread_mutex_lock(&coder->coder_mutex);
+	time = time_in_micros(coder);
+	coder->last_compile = time;
+	pthread_mutex_unlock(&coder->coder_mutex);
+	print_status(coder, "is compiling");
+	ft_sleep(coder->simulation->data.time_to_compile, coder);
 	if (is_simulation_over(coder->simulation) == 0)
 	{
-		pthread_mutex_lock(&coder->coder_mutex);
-		time = time_in_micros(coder);
-		coder->last_compile = time;
-		pthread_mutex_unlock(&coder->coder_mutex);
-		print_status(coder, "is compiling");
-		ft_sleep(coder->simulation->data.time_to_compile, coder);
 		pthread_mutex_lock(&coder->coder_mutex);
 		coder->compile_number++;
 		pthread_mutex_unlock(&coder->coder_mutex);
@@ -52,6 +54,9 @@ void	*coder_routine(void *in_coder)
 
 	coder = (t_coder *)in_coder;
 	compiles_required = coder->simulation->data.compiles_required;
+	if (coder->coder_id % 2 == 0
+		&& coder->simulation->data.number_of_coders > 1)
+		ft_sleep_in_micros(500, coder);
 	while ((unsigned int)get_compile_number(coder) < compiles_required
 		&& is_simulation_over(coder->simulation) == 0)
 	{

@@ -6,7 +6,7 @@
 /*   By: xlopez-g <xlopez-g@student.42urduliz.com>  +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/27 12:41:50 by xlopez-g          #+#    #+#             */
-/*   Updated: 2026/12/11 19:34:42 by xlopez-g         ###   ########.fr       */
+/*   Updated: 2026/12/15 12:24:05 by xlopez-g         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -104,6 +104,7 @@ long		time_in_micros(t_coder *coder);
 long		time_in_ms(t_coder *coder);
 int			ft_sleep_in_micros(long micros, t_coder *coder);
 int			ft_sleep(long ms, t_coder *coder);
+int			wait_cooldown(t_dongle *dongle, t_coder *coder);
 
 void		release_dongle(t_dongle *dongle, t_coder *coder);
 int			release_dongles(t_coder *coder);

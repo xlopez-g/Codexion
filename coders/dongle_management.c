@@ -6,7 +6,7 @@
 /*   By: xlopez-g <xlopez-g@student.42urduliz.com>  +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/11 16:38:19 by xlopez-g          #+#    #+#             */
-/*   Updated: 2026/12/11 16:39:07 by xlopez-g         ###   ########.fr       */
+/*   Updated: 2026/12/15 12:22:26 by xlopez-g         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -58,9 +58,7 @@ int	take_dongle(t_dongle *dongle, t_coder *coder)
 		if (left_time <= 0
 			&& heap_first(dongle->wait_queue).id == coder->coder_id)
 			break ;
-		pthread_mutex_unlock(&dongle->dongle_mutex);
-		ft_sleep_in_micros(left_time, coder);
-		pthread_mutex_lock(&dongle->dongle_mutex);
+		wait_cooldown(dongle, coder);
 	}
 	if (is_simulation_over(coder->simulation) == 1)
 		return (pthread_mutex_unlock(&dongle->dongle_mutex), 1);
@@ -70,25 +68,25 @@ int	take_dongle(t_dongle *dongle, t_coder *coder)
 
 int	take_dongles(t_coder *coder)
 {
-	if ((coder->coder_id - 1) % 2 == 0)
+	t_dongle	*first;
+	t_dongle	*second;
+
+	if (coder->coder_id % 2 == 0)
 	{
-		if (take_dongle(coder->right_dongle, coder) == 1)
-			return (1);
-		if (take_dongle(coder->left_dongle, coder) == 1)
-		{
-			release_dongle(coder->right_dongle, coder);
-			return (1);
-		}
+		first = coder->left_dongle;
+		second = coder->right_dongle;
 	}
 	else
 	{
-		if (take_dongle(coder->left_dongle, coder) == 1)
-			return (1);
-		if (take_dongle(coder->right_dongle, coder) == 1)
-		{
-			release_dongle(coder->left_dongle, coder);
-			return (1);
-		}
+		first = coder->right_dongle;
+		second = coder->left_dongle;
+	}
+	if (take_dongle(first, coder) == 1)
+		return (1);
+	if (take_dongle(second, coder) == 1)
+	{
+		release_dongle(first, coder);
+		return (1);
 	}
 	return (0);
 }

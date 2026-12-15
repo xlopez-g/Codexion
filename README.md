@@ -94,7 +94,7 @@ Standard mutex contention relies on the OS scheduler, which can starve threads w
 
 ### 3. Dongle Cooldown Management
 
-When a coder finishes compiling and releases a dongle, `last_release` is recorded in microseconds under the dongle's mutex. If the thread at the root of the Min-Heap wakes up while `dongle->available == 1` but the elapsed time since `last_release` is less than `dongle_cooldown`, it temporarily unlocks `dongle_mutex`, sleeps for the remaining microseconds (`ft_sleep_in_micros`), and re-acquires the lock to re-verify both cooldown expiration and heap root ownership.
+When a coder finishes compiling and releases a dongle, `last_release` is recorded in microseconds under the dongle's mutex. If the thread at the root of the Min-Heap wakes up while `dongle->available == 1` but the elapsed time since `last_release` is less than `dongle_cooldown`, it waits on `dongle_cond` until the absolute cooldown deadline, then re-verifies both cooldown expiration and heap root ownership.
 
 ### 4. Accurate Burnout Detection & Single-Coder Edge Case
 

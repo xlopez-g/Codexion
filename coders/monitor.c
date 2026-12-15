@@ -6,7 +6,7 @@
 /*   By: xlopez-g <xlopez-g@student.42urduliz.com>  +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/11 16:46:23 by xlopez-g          #+#    #+#             */
-/*   Updated: 2026/12/12 13:59:02 by xlopez-g         ###   ########.fr       */
+/*   Updated: 2026/12/12 17:47:59 by xlopez-g         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -38,16 +38,16 @@ int	game_over(t_simulation *simulation, int i)
 
 	pthread_mutex_lock(&simulation->print_mutex);
 	pthread_mutex_lock(&simulation->end_mutex);
-	now = time_in_ms(&simulation->coders[i]);
+	now = time_in_micros(&simulation->coders[i]);
 	if (now - get_last_compile(&simulation->coders[i])
-		< simulation->data.time_to_burnout)
+		< simulation->data.time_to_burnout * 1000)
 	{
 		pthread_mutex_unlock(&simulation->end_mutex);
 		pthread_mutex_unlock(&simulation->print_mutex);
 		return (0);
 	}
 	simulation->end_simulation = 1;
-	printf("%ld %d burned out\n", now, simulation->coders[i].coder_id);
+	printf("%ld %d burned out\n", now / 1000, simulation->coders[i].coder_id);
 	pthread_mutex_unlock(&simulation->end_mutex);
 	pthread_mutex_unlock(&simulation->print_mutex);
 	return (1);
