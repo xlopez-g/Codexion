@@ -6,7 +6,7 @@
 /*   By: xlopez-g <xlopez-g@student.42urduliz.com>  +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/11 16:28:10 by xlopez-g          #+#    #+#             */
-/*   Updated: 2026/12/11 16:30:02 by xlopez-g         ###   ########.fr       */
+/*   Updated: 2026/12/16 15:29:47 by xlopez-g         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -40,4 +40,11 @@ int	is_simulation_over(t_simulation *simulation)
 	result = simulation->end_simulation;
 	pthread_mutex_unlock(&simulation->end_mutex);
 	return (result);
+}
+
+void	set_simulation_over(t_simulation *simulation)
+{
+	pthread_mutex_lock(&simulation->end_mutex);
+	simulation->end_simulation = 1;
+	pthread_mutex_unlock(&simulation->end_mutex);
 }

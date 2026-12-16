@@ -6,7 +6,7 @@
 /*   By: xlopez-g <xlopez-g@student.42urduliz.com>  +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/04/27 12:41:50 by xlopez-g          #+#    #+#             */
-/*   Updated: 2026/12/15 12:24:05 by xlopez-g         ###   ########.fr       */
+/*   Updated: 2026/12/16 15:35:54 by xlopez-g         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -78,6 +78,7 @@ typedef struct s_simulation
 	pthread_mutex_t	end_mutex;
 	pthread_mutex_t	print_mutex;
 	long			initial_time;
+	int				coder_finished;
 	t_data			data;
 	t_coder			*coders;
 	t_dongle		*dongles;
@@ -92,6 +93,8 @@ t_data		organizer(char **argv);
 long		ft_atol(const char *nptr);
 int			checknbr_str(char *str);
 
+void		shift_up(t_min_heap *heap, size_t position);
+void		shift_down(t_min_heap *heap, size_t position);
 t_heap_node	pop_first(t_min_heap *heap);
 void		heap_push(t_min_heap *heap, t_heap_node node);
 t_heap_node	heap_first(t_min_heap *heap);
@@ -99,6 +102,7 @@ t_heap_node	heap_first(t_min_heap *heap);
 long		get_last_compile(t_coder *coder);
 int			get_compile_number(t_coder *coder);
 int			is_simulation_over(t_simulation *simulation);
+void		set_simulation_over(t_simulation *simulation);
 
 long		time_in_micros(t_coder *coder);
 long		time_in_ms(t_coder *coder);
@@ -106,13 +110,24 @@ int			ft_sleep_in_micros(long micros, t_coder *coder);
 int			ft_sleep(long ms, t_coder *coder);
 int			wait_cooldown(t_dongle *dongle, t_coder *coder);
 
+void		queue_both_dongles(t_dongle *first,
+				t_dongle *second, t_coder *coder);
+void		remove_both_from_queue(t_dongle *first,	t_dongle *second,
+				t_coder *coder);
 void		release_dongle(t_dongle *dongle, t_coder *coder);
 int			release_dongles(t_coder *coder);
 int			take_dongles(t_coder *coder);
 
 void		*coder_routine(void *in_coder);
 
+void		select_dongles(t_coder *coder, t_dongle **first, t_dongle **second);
+long		cooldown_left(t_dongle *dongle, t_coder *coder);
+int			wait_until_head(t_dongle *dongle, t_coder *coder);
+void		pair_on_hand(t_dongle *first, t_dongle *second, t_coder *coder);
+t_heap_node	heap_first(t_min_heap *heap);
+
 void		*monitor_routine(void *in_data);
+int			check_coder_compiles(t_simulation *simulation);
 
 int			create_coders(t_simulation *simulation);
 
@@ -125,7 +140,9 @@ int			create_dongles(t_simulation *simulation);
 t_heap_node	node_to_queue(t_coder *coder);
 void		wake_up_dongles(t_simulation *simulation);
 
-int			print_status(t_coder *coder, char *str);
+int			print_status(t_coder *coder, char *str, int is_compile);
 int			garbage_collector(t_simulation *simulation);
+
+void		remove_from_queue(t_dongle *dongle, t_coder *coder);
 
 #endif

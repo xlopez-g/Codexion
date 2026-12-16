@@ -6,7 +6,7 @@
 /*   By: xlopez-g <xlopez-g@student.42urduliz.com>  +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/11 16:40:36 by xlopez-g          #+#    #+#             */
-/*   Updated: 2026/12/15 12:24:24 by xlopez-g         ###   ########.fr       */
+/*   Updated: 2026/12/16 14:43:32 by xlopez-g         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -14,36 +14,50 @@
 
 int	compile(t_coder *coder)
 {
-	long	time;
-
-	if (is_simulation_over(coder->simulation) == 1)
+	if (print_status(coder, "is compiling", 1) == 1)
 		return (1);
-	pthread_mutex_lock(&coder->coder_mutex);
-	time = time_in_micros(coder);
-	coder->last_compile = time;
-	pthread_mutex_unlock(&coder->coder_mutex);
-	print_status(coder, "is compiling");
 	ft_sleep(coder->simulation->data.time_to_compile, coder);
 	if (is_simulation_over(coder->simulation) == 0)
 	{
 		pthread_mutex_lock(&coder->coder_mutex);
 		coder->compile_number++;
 		pthread_mutex_unlock(&coder->coder_mutex);
+		if ((unsigned int)coder->compile_number
+			== coder->simulation->data.compiles_required)
+		{
+			pthread_mutex_lock(&coder->simulation->end_mutex);
+			coder->simulation->coder_finished++;
+			if (coder->simulation->coder_finished
+				>= coder->simulation->data.number_of_coders)
+				coder->simulation->end_simulation = 1;
+			pthread_mutex_unlock(&coder->simulation->end_mutex);
+			wake_up_dongles(coder->simulation);
+		}
 	}
 	return (0);
 }
 
 int	debug(t_coder *coder)
 {
-	print_status(coder, "is debugging");
-	ft_sleep(coder->simulation->data.time_to_debug, coder);
+	if (is_simulation_over(coder->simulation) == 1)
+		return (1);
+	else
+	{
+		print_status(coder, "is debugging", 0);
+		ft_sleep(coder->simulation->data.time_to_debug, coder);
+	}
 	return (0);
 }
 
 int	refactor(t_coder *coder)
 {
-	print_status(coder, "is refactoring");
-	ft_sleep(coder->simulation->data.time_to_refactor, coder);
+	if (is_simulation_over(coder->simulation) == 1)
+		return (1);
+	else
+	{
+		print_status(coder, "is refactoring", 0);
+		ft_sleep(coder->simulation->data.time_to_refactor, coder);
+	}
 	return (0);
 }
 

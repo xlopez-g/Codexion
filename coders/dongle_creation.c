@@ -6,7 +6,7 @@
 /*   By: xlopez-g <xlopez-g@student.42urduliz.com>  +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/11 16:43:19 by xlopez-g          #+#    #+#             */
-/*   Updated: 2026/12/11 16:54:29 by xlopez-g         ###   ########.fr       */
+/*   Updated: 2026/12/16 12:45:59 by xlopez-g         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -92,6 +92,35 @@ void	wake_up_dongles(t_simulation *simulation)
 		pthread_mutex_lock(&simulation->dongles[i].dongle_mutex);
 		pthread_cond_broadcast(&simulation->dongles[i].dongle_cond);
 		pthread_mutex_unlock(&simulation->dongles[i].dongle_mutex);
+		i++;
+	}
+}
+
+void	remove_from_queue(t_dongle *dongle, t_coder *coder)
+{
+	t_min_heap	*heap;
+	size_t		i;
+	size_t		last;
+
+	heap = dongle->wait_queue;
+	i = 0;
+	while (i < heap->size)
+	{
+		if (heap->data[i].id == coder->coder_id)
+		{
+			last = heap->size - 1;
+			heap->size--;
+			if (i != last)
+			{
+				heap->data[i] = heap->data[last];
+				if (i > 0 && heap->data[i].priority
+					< heap->data[(i - 1) / 2].priority)
+					shift_up(heap, i);
+				else
+					shift_down(heap, i);
+			}
+			return ;
+		}
 		i++;
 	}
 }

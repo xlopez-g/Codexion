@@ -6,87 +6,68 @@
 /*   By: xlopez-g <xlopez-g@student.42urduliz.com>  +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/11 16:38:19 by xlopez-g          #+#    #+#             */
-/*   Updated: 2026/12/15 12:22:26 by xlopez-g         ###   ########.fr       */
+/*   Updated: 2026/12/16 15:42:10 by xlopez-g         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "codexion.h"
 
-void	release_dongle(t_dongle *dongle, t_coder *coder)
+int	try_acquire_the_second(t_dongle *first, t_dongle *second, t_coder *coder)
 {
-	long	time;
+	long	waiting_time;
 
-	pthread_mutex_lock(&dongle->dongle_mutex);
-	time = time_in_micros(coder);
-	dongle->available = 1;
-	dongle->last_release = time;
-	pthread_cond_broadcast(&dongle->dongle_cond);
-	pthread_mutex_unlock(&dongle->dongle_mutex);
-}
-
-int	release_dongles(t_coder *coder)
-{
-	release_dongle(coder->left_dongle, coder);
-	release_dongle(coder->right_dongle, coder);
-	return (0);
-}
-
-void	dongle_on_hand(t_dongle *dongle, t_coder *coder)
-{
-	pop_first(dongle->wait_queue);
-	dongle->available = 0;
-	pthread_mutex_unlock(&dongle->dongle_mutex);
-	print_status(coder, "has taken a dongle");
-}
-
-int	take_dongle(t_dongle *dongle, t_coder *coder)
-{
-	long	left_time;
-
-	pthread_mutex_lock(&dongle->dongle_mutex);
-	heap_push(dongle->wait_queue, node_to_queue(coder));
-	while (is_simulation_over(coder->simulation) == 0)
+	pthread_mutex_lock(&second->dongle_mutex);
+	if (second->available == 1
+		&& heap_first(second->wait_queue).id == coder->coder_id)
 	{
-		while ((is_simulation_over(coder->simulation) == 0
-				&& (dongle->available == 0
-					|| (heap_first(dongle->wait_queue).id != coder->coder_id))))
-			pthread_cond_wait(&dongle->dongle_cond, &dongle->dongle_mutex);
-		if (is_simulation_over(coder->simulation) == 1)
-			break ;
-		left_time = coder->simulation->data.dongle_cooldown * 1000
-			- (time_in_micros(coder) - dongle->last_release);
-		if (left_time <= 0
-			&& heap_first(dongle->wait_queue).id == coder->coder_id)
-			break ;
-		wait_cooldown(dongle, coder);
+		waiting_time = cooldown_left(second, coder);
+		if (waiting_time <= 0)
+		{
+			pair_on_hand(first, second, coder);
+			return (1);
+		}
+		pthread_mutex_unlock(&second->dongle_mutex);
+		pthread_mutex_unlock(&first->dongle_mutex);
+		ft_sleep_in_micros(waiting_time, coder);
+		return (0);
 	}
-	if (is_simulation_over(coder->simulation) == 1)
-		return (pthread_mutex_unlock(&dongle->dongle_mutex), 1);
-	dongle_on_hand(dongle, coder);
+	pthread_mutex_unlock(&first->dongle_mutex);
+	wait_until_head(second, coder);
+	pthread_mutex_unlock(&second->dongle_mutex);
 	return (0);
+}
+
+void	sleeping_for_the_first(t_dongle *dongle,
+	t_coder *coder, long waiting_time)
+{
+	pthread_mutex_unlock(&dongle->dongle_mutex);
+	ft_sleep_in_micros(waiting_time, coder);
 }
 
 int	take_dongles(t_coder *coder)
 {
 	t_dongle	*first;
 	t_dongle	*second;
+	long		waiting_time;
 
-	if (coder->coder_id % 2 == 0)
-	{
-		first = coder->left_dongle;
-		second = coder->right_dongle;
-	}
-	else
-	{
-		first = coder->right_dongle;
-		second = coder->left_dongle;
-	}
-	if (take_dongle(first, coder) == 1)
+	if (coder->left_dongle == coder->right_dongle)
 		return (1);
-	if (take_dongle(second, coder) == 1)
+	select_dongles(coder, &first, &second);
+	queue_both_dongles(first, second, coder);
+	while (is_simulation_over(coder->simulation) == 0)
 	{
-		release_dongle(first, coder);
-		return (1);
+		pthread_mutex_lock(&first->dongle_mutex);
+		if (wait_until_head(first, coder) == 1)
+		{
+			pthread_mutex_unlock(&first->dongle_mutex);
+			break ;
+		}
+		waiting_time = cooldown_left(first, coder);
+		if (waiting_time > 0)
+			sleeping_for_the_first(first, coder, waiting_time);
+		else if (try_acquire_the_second(first, second, coder) == 1)
+			return (0);
 	}
-	return (0);
+	remove_both_from_queue(first, second, coder);
+	return (1);
 }
