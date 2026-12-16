@@ -146,13 +146,12 @@ Once the monitor detects either a burnout or that all coders have completed `com
 
 ## Resources
 
-### Technical References
+Some resources I used while working on this project:
 
-* **Dijkstra, E. W.** (1971). *Hierarchical Ordering of Sequential Processes* (EWD310) — Original formulation of the Dining Philosophers resource allocation problem.
-* **Coffman, E. G., Elphick, M., & Shoshani, A.** (1971). *System Deadlocks*. ACM Computing Surveys, 3(2), 67–78 — Formal definition of the four necessary conditions for deadlock.
-* **Liu, C. L., & Layland, J. W.** (1973). *Scheduling Algorithms for Multiprogramming in a Hard-Real-Time Environment*. Journal of the ACM, 20(1), 46–61 — Theoretical foundation of Earliest Deadline First (EDF) scheduling.
-* **Williams, J. W. J.** (1964). *Algorithm 232: Heapsort*. Communications of the ACM, 7(6), 347–348 — Binary heap array representation and `sift_up` / `sift_down` invariants.
-* **IEEE Std 1003.1 (POSIX.1-2017)** — Manual pages for `pthread_create(3)`, `pthread_mutex_lock(3)`, `pthread_cond_wait(3)`, `pthread_cond_broadcast(3)`, and `gettimeofday(2)`.
+YouTube tutorials – Multithreading and related concepts
+POSIX Threads (pthreads) – Documentation about threads, mutexes and condition variables.
+Linux manual pages – Useful documentation for C functions and system calls.
+Dining Philosophers Problem – To understand resource sharing, synchronization and deadlocks.
 
 ### AI Usage Disclosure
 
